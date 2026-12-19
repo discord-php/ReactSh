@@ -34,7 +34,7 @@ Type any PHP expression at the `>>` prompt. Variables you assign stay in scope, 
 | --- | --- |
 | `await <expression>` | Waits for a promise without blocking the loop, then prints its result (or the rejection) |
 | `ls` | Lists the variables in scope |
-| `clear` | Clears the screen |
+| `clear`, `cls` | Clears the screen |
 | `exit`, `quit` | Stops the loop |
 
 Requires react/promise 2.8 or 3, and works with Monolog 2 or 3.
