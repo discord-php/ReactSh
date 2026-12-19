@@ -37,6 +37,8 @@ Type any PHP expression at the `>>` prompt. Variables you assign stay in scope, 
 | `clear`, `cls` | Clears the screen |
 | `exit`, `quit` | Stops the loop |
 
+See [examples](examples) for sessions with DiscordPHP, DiscordPHP-Http and DiscordPHP-Voice.
+
 Requires react/promise 2.8 or 3, and works with Monolog 2 or 3.
 
 ## License
