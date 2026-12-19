@@ -3,8 +3,9 @@
 namespace React\Sh;
 
 use Clue\React\Stdio\Stdio;
-use React\EventLoop\Factory;
+use React\EventLoop\Loop;
 use React\EventLoop\LoopInterface;
+use React\Promise\PromiseInterface;
 use Symfony\Component\VarDumper\Cloner\VarCloner;
 use Symfony\Component\VarDumper\Dumper\CliDumper;
 
@@ -18,7 +19,7 @@ class Shell
 
     public function __construct(?LoopInterface $loop = null)
     {
-        $this->loop = $loop ?? Factory::create();
+        $this->loop = $loop ?? Loop::get();
         $this->stdio = new Stdio($this->loop);
         $this->cloner = new VarCloner();
         $this->dumper = new CliDumper();
@@ -77,54 +78,67 @@ class Shell
         set_error_handler([$this, 'handleError']);
 
         try {
-            $args = explode(' ', $line);
-            
-            if (array_shift($args) == 'await') {
+            if (strpos($line, 'await ') === 0) {
                 $await = true;
-                $line = implode($args);
+                $line = substr($line, strlen('await '));
 
-                $_ = (function ($line) {
-                    $_ = null;
-
-                    extract($this->scope);
-                    eval('$_prom = '.$line);
-                    $_prom->done(function ($result) use (&$_) {
-                        $_ = $result;
-                        $this->scope = array_merge($this->scope, get_defined_vars());
-                        unset($this->scope['line']);
-
-                        $context = $this->dumper->dump($this->cloner->cloneVar($_), true);
-                        $this->stdio->write('=> '.$context);
-
-                        restore_error_handler();
-                    });
-                })($line);
-            } else {
-                $_ = (function ($line) {
-                    $_ = null;
-                    
-                    extract($this->scope);
-                    eval('$_ = '.$line);
-                    $this->scope = get_defined_vars();
-                    unset($this->scope['line']);
-    
-                    return $_;
-                })($line);
-        
-                $context = $this->dumper->dump($this->cloner->cloneVar($_), true);
-                $this->stdio->write('=> '.$context);
-
+                $promise = $this->evaluate($line);
                 restore_error_handler();
+
+                if (! $promise instanceof PromiseInterface) {
+                    $this->write($promise);
+
+                    return;
+                }
+
+                $promise->then(function ($result) {
+                    $this->scope['_'] = $result;
+                    $this->write($result);
+                }, function ($reason) {
+                    $this->stdio->write('Rejected: '.($reason instanceof \Throwable ? get_class($reason).': '.$reason->getMessage() : $this->dump($reason)).PHP_EOL);
+                });
+            } else {
+                $result = $this->evaluate($line);
+                restore_error_handler();
+
+                $this->write($result);
             }
         } catch (\Throwable $e) {
             restore_error_handler();
 
             if (strpos($e->getMessage(), 'unexpected end of file') !== false) {
-                $this->handleData(($await ? 'await ' : '') . $line.';', false);
+                $this->handleData(($await ? 'await ' : '').$line.';', false);
             } else {
                 $this->stdio->write($e->getMessage().PHP_EOL.$e->getTraceAsString().PHP_EOL);
             }
         }
+    }
+
+    /**
+     * Evaluates an expression with the shell's variables in scope, and keeps any it assigns.
+     */
+    private function evaluate(string $line)
+    {
+        return (function ($__line) {
+            $_ = null;
+
+            extract($this->scope);
+            eval('$_ = '.$__line);
+            $this->scope = get_defined_vars();
+            unset($this->scope['__line']);
+
+            return $_;
+        })($line);
+    }
+
+    private function dump($value): string
+    {
+        return $this->dumper->dump($this->cloner->cloneVar($value), true);
+    }
+
+    private function write($value): void
+    {
+        $this->stdio->write('=> '.$this->dump($value));
     }
 
     public function getStdio()

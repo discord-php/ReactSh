@@ -16,7 +16,10 @@ if (class_exists('\\Monolog\\Handler\\AbstractProcessingHandler'))
             $this->stdio = $stdio;
         }
 
-        protected function write(array $record): void
+        /**
+         * @param array|\Monolog\LogRecord $record Monolog 2 passes an array, Monolog 3 a LogRecord.
+         */
+        protected function write($record): void
         {
             $this->stdio->write($record['formatted']);
         }
