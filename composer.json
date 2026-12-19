@@ -1,6 +1,6 @@
 {
-    "name": "davidcole1340/reactsh",
-    "description": "ReactPHP REPL",
+    "name": "discord-php/reactsh",
+    "description": "ReactPHP REPL that runs inside a live event loop, such as a DiscordPHP bot",
     "authors": [
         {
             "name": "David Cole",
