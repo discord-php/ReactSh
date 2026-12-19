@@ -10,19 +10,34 @@ $shell = new Shell();
 $shell->run(get_defined_vars());
 ```
 
-or
+or share the loop of a running process, such as a DiscordPHP bot:
 
 ```php
-$loop = ...;
-$yourOtherProcess = new OtherProcess($loop);
-$shell = new Shell($loop);
+use Discord\Discord;
+use React\Sh\Shell;
+use React\Sh\StdioHandler;
 
-$yourOtherProcess->on('ready', function () use ($shell) {
-    $shell->setContext(get_defined_vars());
+$shell = new Shell(); // uses the global ReactPHP loop, the same one Discord uses
+$logger = new Monolog\Logger('bot', [new StdioHandler($shell->getStdio())]);
+$discord = new Discord(['token' => '...', 'logger' => $logger]);
+
+$discord->on('init', function (Discord $discord) use ($shell) {
+    $shell->setScope(get_defined_vars());
 });
 
-$loop->run();
+$discord->run();
 ```
+
+Type any PHP expression at the `>>` prompt. Variables you assign stay in scope, and `$_` holds the last result.
+
+| Command | What it does |
+| --- | --- |
+| `await <expression>` | Waits for a promise without blocking the loop, then prints its result (or the rejection) |
+| `ls` | Lists the variables in scope |
+| `clear` | Clears the screen |
+| `exit`, `quit` | Stops the loop |
+
+Requires react/promise 2.8 or 3, and works with Monolog 2 or 3.
 
 ## License
 
