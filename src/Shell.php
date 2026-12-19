@@ -32,6 +32,7 @@ class Shell
                 'quit',
                 'exit',
                 'clear',
+                'cls',
                 'ls',
                 'await',
             ];
@@ -57,7 +58,10 @@ class Shell
                 $this->stdio->end();
                 return $this->loop->stop();
             case 'clear':
-                system('clear');
+            case 'cls':
+                // ANSI clear screen and cursor home: works on Unix terminals and Windows 10+
+                // consoles alike, and goes through the same stdio stream as the prompt.
+                $this->stdio->write("\033[2J\033[H");
                 return;
             case 'ls':
                 foreach (array_keys($this->scope) as $var) {
